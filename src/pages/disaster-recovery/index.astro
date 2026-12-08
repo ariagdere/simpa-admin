@@ -63,14 +63,19 @@ cd ../simpa-admin && git pull</pre>
     <ul style="font-size:13px;color:var(--a-text-secondary);line-height:1.9;margin:0 0 20px 18px">
       <li><code>RESEND_API_KEY</code> — transactional e-posta için</li>
       <li><code>TURNSTILE_SECRET_KEY</code> — form bot koruması için</li>
-      <li>Turnstile site key (herkese açık): <code>0x4AAAAAADzH9tbdF9k28nV8</code> — yeni domain canlıya çıkınca hostname olarak eklenmeli</li>
+      <li>Turnstile site key (herkese açık): <code>0x4AAAAAADzH9tbdF9k28nV8</code> — hostname listesinde <code>simpaelektrik.com.tr</code>, <code>superpress.com.tr</code>, <code>www.superpress.com.tr</code> (+ workers.dev adresleri ve <code>localhost</code>) olmalı; yeni bir domain eklenirse oraya da eklenmeli</li>
     </ul>
 
-    <div style="font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--a-text-muted);margin-bottom:8px">DNS Ayarları — unutulursa mail/site bozulur</div>
+    <div style="font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--a-text-muted);margin-bottom:8px">Domain ve DNS Ayarları — unutulursa mail/site bozulur (canlıya geçiş: Aralık 2026)</div>
     <ul style="font-size:13px;color:var(--a-text-secondary);line-height:1.9;margin:0 0 20px 18px">
-      <li><code>superpress.com.tr</code> apex A kaydı: <strong>DNS-only (gri bulut)</strong>, Proxied değil — proxy IMAP/POP3/SMTP portlarını desteklemiyor</li>
-      <li><code>mail.superpress.com.tr</code>: doğrudan A kaydı (CNAME değil), DNS-only — MX bu adresi hedefliyor</li>
-      <li>Resend, <code>mail.[domain]</code> alt alan adı doğrulaması kullanıyor (SPF/DKIM o alt alan adında)</li>
+      <li><code>superpress.com.tr</code>: site <code>superpress</code> Worker'ına <strong>Custom Domain</strong> olarak bağlı. <code>www</code>: turuncu bulutlu CNAME → ana domain + Rules'ta "Redirect from WWW to root" kuralı (301, query string korunur)</li>
+      <li><code>superpress.com.tr</code> mail: <strong>Turhost</strong> (cPanel, 94.199.206.120) — hosting iptal edilmemeli. MX → <code>mail.superpress.com.tr</code>; bu A kaydı (94.199.206.120) <strong>DNS-only (gri bulut)</strong> kalmalı, proxy IMAP/POP3/SMTP geçirmez. Mail programlarında sunucu: <code>srvc116.trwww.com</code> (POP3 995, SSL). SPF: <code>v=spf1 +mx +ip4:94.199.206.116 +ip4:94.199.206.120 +include:_spf.turhost.com -all</code></li>
+      <li><code>simpaelektrik.com.tr</code>: site <code>simpa</code> Worker'ına <strong>Custom Domain</strong> olarak bağlı. <code>www</code>: turuncu bulutlu CNAME → ana domain + "Redirect from WWW to root" kuralı (301, query string korunur)</li>
+      <li><code>simpaelektrik.com.tr</code> mail: <strong>Güzel Hosting</strong> — iptal edilmemeli. MX → <code>mt-spamexperts.guzel.net.tr</code> / <code>ni-spamexperts.guzel.net.tr</code> (ana domainden bağımsız)</li>
+      <li><code>simpaelektrik.com</code>: Rules'ta iki yönlendirme kuralı — <code>https://simpaelektrik.com/*</code> ve <code>https://www.simpaelektrik.com/*</code> → <code>https://simpaelektrik.com.tr/$&#123;1&#125;</code> (301, query string korunur); SSL/TLS'te Always Use HTTPS açık. <strong>DNS'e dokunulmamalı:</strong> MX ana domaini gösteriyor, Cloudflare mail trafiğini otomatik <code>_dc-mx</code> kaydıyla sunucuya (149.202.246.126) iletiyor — ana domainin A kaydı silinirse <code>@simpaelektrik.com</code> mailleri durur</li>
+      <li>Resend (site formları): <code>cont.superpress.com.tr</code> ve <code>cont.simpaelektrik.com.tr</code> alt alan adları — DKIM <code>resend._domainkey.cont</code>, MX/SPF <code>send.cont</code></li>
+      <li>Eski WordPress adreslerinin 301 yönlendirmeleri kodda: iki site reposunda da <code>src/lib/redirects.js</code> (yeni bir eski adres için tek satır eklemek yeterli)</li>
+      <li>Site Worker'larında (<code>simpa</code>, <code>superpress</code>) workers.dev ve Preview URL'leri kapalı tutulmalı — aynı içerik iki adreste görünmesin</li>
       <li>Cloudflare Access: One-time PIN (e-posta OTP) — yeni Access uygulamasında Zero Trust → Settings → Authentication'da <strong>elle etkinleştirilmeli</strong>, varsayılan kapalı</li>
     </ul>
 
@@ -90,7 +95,7 @@ cd ../simpa-admin && git pull</pre>
       <li>GitHub repolarını klonla (ya da yerel kopyandan yeni bir remote'a push et)</li>
       <li>Üç projeyi de Workers/Pages'e bağla — binding isimlerini (<code>UPLOADS</code>, D1 adı) birebir kullan</li>
       <li>Worker secrets'ları yeniden gir: <code>RESEND_API_KEY</code>, <code>TURNSTILE_SECRET_KEY</code></li>
-      <li>DNS kayıtlarını yukarıdaki tabloya göre yeniden kur — özellikle <code>mail.superpress.com.tr</code> ve DNS-only ayarları</li>
+      <li>Worker Custom Domain'lerini, DNS kayıtlarını ve Rules'taki yönlendirmeleri yukarıdaki listeye göre yeniden kur — özellikle mail kayıtları (DNS-only) ve <code>simpaelektrik.com</code>'un ana domain kaydı</li>
       <li>Cloudflare Access uygulamasını yeniden kur, OTP'yi etkinleştir</li>
       <li>Turnstile site key'ine yeni domain'leri hostname olarak ekle</li>
     </ol>
